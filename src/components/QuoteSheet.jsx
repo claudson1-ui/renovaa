@@ -12,9 +12,7 @@ export function QuoteDoc({ q }) {
     <article className="break-words bg-white p-1 text-[15px] leading-relaxed text-black">
       <header className="flex items-start justify-between gap-4 border-b-2 border-black pb-3">
         <div>
-          <p className="display text-2xl leading-none">Renova</p>
-          <p className="text-sm text-black/70">Pinturas e acabamentos</p>
-          <p className="text-sm text-black/70">@renova.sjt</p>
+          <img src="/logo.png" alt="Renova" className="h-14 w-auto" />
         </div>
         <div className="text-right">
           <p className="display whitespace-nowrap text-lg">Orçamento nº {q.id}</p>
