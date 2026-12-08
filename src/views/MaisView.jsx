@@ -14,13 +14,17 @@ function Row({ title, hint, onClick }) {
   );
 }
 
-export default function MaisView({ email, periodText, onCopy, onCsv, onSettings, onSignOut }) {
+export default function MaisView({ email, periodText, onCopy, onCsv, onSettings, onReminder, onSignOut, onGroupDay, onGroupWeek, onAgenda }) {
   return (
     <div className="space-y-4 pt-6">
       <h1 className="display text-2xl">Mais opções</h1>
       <ul>
+        <Row title="Resumo do dia no grupo do WhatsApp" hint="Retornos, cobranças e orçamentos parados. Você escolhe o grupo e envia." onClick={onGroupDay} />
+        <Row title="Fechamento da semana no grupo" hint={periodText} onClick={onGroupWeek} />
+        <Row title="Colocar tudo na agenda do celular" hint="Retornos, recebimentos, pagamentos e vencimentos (arquivo .ics)" onClick={onAgenda} />
         <Row title="Copiar resumo para o WhatsApp" hint={periodText} onClick={onCopy} />
         <Row title="Baixar planilha (CSV)" hint={periodText} onClick={onCsv} />
+        <Row title="Lembrete semanal no celular" hint="Toda sexta, 18h: fechar a semana no painel" onClick={onReminder} />
         <Row title="Configurações da empresa" hint="Nomes dos sócios, reserva e limites dos avisos" onClick={onSettings} />
         <Row title="Sair" hint={email} onClick={onSignOut} />
       </ul>

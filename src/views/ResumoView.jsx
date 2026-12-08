@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip, Legend } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
 import { SectionTitle, LedgerRow } from '../components/ui';
-import { brl, calcStats, formatWeekLabel, getWeekStart } from '../utils/finance';
+import { brl, calcStats, formatWeekLabel, getWeekStart, obraMargin } from '../utils/finance';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
@@ -19,9 +19,33 @@ export const COLORS = {
 
 const chartFont = { family: 'Archivo, system-ui, sans-serif', size: 12 };
 const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+function ObraMargem({ o }) {
+  const m = obraMargin(o);
+  if (!m) return null;
+  const bar = m.state === 'estourou' ? 'bg-neg' : m.state === 'perto' ? 'bg-sun' : 'bg-ink';
+  return (
+    <div className="mt-3 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <span className="font-semibold">Custo real x estimado</span>
+        <span className={m.state === 'estourou' ? 'font-bold text-neg' : ''}>
+          {brl(o.custo)} <span className="text-ink/60">de {brl(o.estimado)}</span>
+        </span>
+      </div>
+      <div className="mt-1.5 h-2.5 w-full bg-ink/10" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(m.usado))} aria-label={`Já usou ${Math.round(m.usado)}% do custo estimado`}>
+        <div className={`h-full ${bar}`} style={{ width: `${Math.min(100, m.usado)}%` }} />
+      </div>
+      <p className="mt-1.5 text-ink/80">
+        Margem prevista <strong>{m.prevista.toFixed(0)}%</strong>, margem real até agora{' '}
+        <strong className={m.real < 0 ? 'text-neg' : ''}>{m.real.toFixed(0)}%</strong>
+        {m.state === 'estourou' && <span className="text-neg"> ({brl(m.estouro)} acima do estimado)</span>}
+      </p>
+    </div>
+  );
+}
+
 const alertBar = { red: 'border-neg', amber: 'border-sun', green: 'border-pos' };
 
-export default function ResumoView({ stats, settings, periodText, alerts, recs, obrasList, transactions, availableWeeks, onCopy, onGo }) {
+export default function ResumoView({ caixa, stats, settings, periodText, alerts, recs, obrasList, transactions, availableWeeks, onCopy, onGo }) {
   const pct = (v) => (stats.receita > 0 ? ((v / stats.receita) * 100).toFixed(0) : '0');
 
   const split = [
@@ -106,6 +130,33 @@ export default function ResumoView({ stats, settings, periodText, alerts, recs, 
       <button onClick={onCopy} className="btn btn-line -mt-4 w-full sm:w-auto">
         Copiar resumo para o WhatsApp
       </button>
+
+      <section className="space-y-3">
+        <SectionTitle aside={<span className="text-sm text-ink/60">Hoje, sem filtro de período</span>}>Caixa</SectionTitle>
+        <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+          <div className="bg-white px-4 py-3 sm:px-5">
+            <LedgerRow label="Caixa atual" value={caixa.caixa} tone={caixa.caixa < 0 ? 'neg' : ''} />
+            <LedgerRow label="Contas a pagar" value={caixa.aPagarContas} sign="− " />
+            <LedgerRow label="Fixas deste mês ainda não pagas" value={caixa.aPagarFixas} sign="− " />
+            <LedgerRow label="Sobra se pagar tudo" value={caixa.sobra} strong tone={caixa.sobra < 0 ? 'neg' : ''} />
+            <LedgerRow label={`Reserva mínima (${caixa.reservaMeses} ${caixa.reservaMeses === 1 ? 'mês' : 'meses'} de fixas)`} value={caixa.reservaMin} sign="− " />
+            <LedgerRow label="Pode retirar com segurança" value={caixa.retiradaSegura} strong />
+          </div>
+          <div className="space-y-3 text-sm">
+            <div className="border-l-4 border-brand pl-3">
+              <p className="text-ink/70">A receber de obras aprovadas</p>
+              <p className="break-words text-lg font-bold">{brl(caixa.aReceber)}</p>
+            </div>
+            <div className="border-l-4 border-ink pl-3">
+              <p className="text-ink/70">Fôlego do caixa</p>
+              <p className="text-lg font-bold">
+                {caixa.folegoSemanas === null ? 'sem gastos recentes' : `${caixa.folegoSemanas.toFixed(1).replace('.', ',')} semanas de gastos`}
+              </p>
+            </div>
+            <p className="text-ink/60">Retire só o que passa da reserva mínima. Se o caixa não bater com a conta da empresa, ajuste o saldo inicial em Mais, Configurações.</p>
+          </div>
+        </div>
+      </section>
 
       <section className="space-y-4">
         <SectionTitle>Para onde foi o faturamento</SectionTitle>
@@ -224,6 +275,7 @@ export default function ResumoView({ stats, settings, periodText, alerts, recs, 
                   <div className="min-w-0"><dt className="text-ink/60">Gasto</dt><dd className="break-words">{brl(o.custo)}</dd></div>
                   <div className="min-w-0"><dt className="text-ink/60">Saldo</dt><dd className={`break-words font-bold ${o.saldo < 0 ? 'text-neg' : 'text-pos'}`}>{brl(o.saldo)}</dd></div>
                 </dl>
+                <ObraMargem o={o} />
               </li>
             ))}
           </ul>

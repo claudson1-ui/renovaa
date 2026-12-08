@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Sheet } from './ui';
-import { addDays, brl, getTodayLocal, quoteTotals } from '../utils/finance';
+import { addDays, brl, getTodayLocal, quoteTotals, quoteMargin } from '../utils/finance';
 
 const UNITS = ['m²', 'm', 'un', 'dia', 'verba'];
 const QUICK = [
@@ -27,6 +27,7 @@ export function emptyQuote() {
     status: 'rascunho',
     validade: addDays(getTodayLocal(), 15),
     desconto: '',
+    custo_estimado: '',
     prazo: '',
     pagamento: '',
     observacoes: '',
@@ -42,6 +43,7 @@ export function quoteToDraft(q) {
     endereco: q.endereco || '',
     validade: q.validade || '',
     desconto: q.desconto ? String(q.desconto) : '',
+    custo_estimado: q.custo_estimado === null || q.custo_estimado === undefined ? '' : String(q.custo_estimado),
     prazo: q.prazo || '',
     pagamento: q.pagamento || '',
     observacoes: q.observacoes || '',
@@ -54,6 +56,7 @@ export function quoteToDraft(q) {
 export default function QuoteEditor({ open, onClose, draft, setDraft, onSave, saving, pastDescriptions }) {
   const [error, setError] = useState('');
   const totals = useMemo(() => quoteTotals(draft), [draft]);
+  const margin = useMemo(() => quoteMargin({ ...draft, itens: draft.itens.map((i) => ({ qtd: parseFloat(String(i.qtd).replace(',', '.')) || 0, preco: parseFloat(String(i.preco).replace(',', '.')) || 0 })), custo_estimado: String(draft.custo_estimado).replace(',', '.') }), [draft]);
 
   const setItem = (key, patch) =>
     setDraft({ ...draft, itens: draft.itens.map((i) => (i.key === key ? { ...i, ...patch } : i)) });
@@ -200,6 +203,16 @@ export default function QuoteEditor({ open, onClose, draft, setDraft, onSave, sa
           <div>
             <label htmlFor="q-desc" className="label">Desconto (R$)</label>
             <input id="q-desc" type="number" inputMode="decimal" step="0.01" min="0" value={draft.desconto} onChange={field('desconto')} className="field" placeholder="0,00" />
+          </div>
+          <div className="border-l-4 border-sun bg-paper px-3 py-3">
+            <label htmlFor="q-custo" className="label">Custo estimado da obra (R$), só para vocês</label>
+            <input id="q-custo" type="number" inputMode="decimal" step="0.01" min="0" value={draft.custo_estimado} onChange={field('custo_estimado')} className="field" placeholder="Material + mão de obra que você espera gastar" />
+            <p className="mt-1 text-sm text-ink/70">Não aparece no orçamento do cliente. O painel compara com o que for gasto na obra.</p>
+            {margin && (
+              <p className={`mt-1 text-sm font-semibold ${margin.lucro < 0 ? 'text-neg' : ''}`}>
+                Margem prevista: {margin.pct.toFixed(0)}% ({brl(margin.lucro)} de lucro)
+              </p>
+            )}
           </div>
           <div>
             <label htmlFor="q-prazo" className="label">Prazo de execução</label>

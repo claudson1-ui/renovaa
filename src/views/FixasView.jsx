@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { SectionTitle, Mark, Empty } from '../components/ui';
-import { brl, fixedStatus, formatDateBR } from '../utils/finance';
+import { brl, fixedStatus, formatDateBR, nextDueDate } from '../utils/finance';
+import { downloadICS } from '../utils/ics';
 
 const STATE = {
   paga: { color: '#1F7A4D' },
@@ -18,6 +19,17 @@ function stateText(f) {
   return `Vence dia ${f.due.slice(8, 10)}`;
 }
 
+function fixedEvent(f) {
+  const dia = Number(f.dia_vencimento);
+  return {
+    uid: `fixa-${f.id}`,
+    title: `Vence: ${f.nome} (${brl(f.valor)})`,
+    date: nextDueDate(dia),
+    desc: 'Despesa fixa da Renova. Marque como paga no painel.',
+    rrule: dia > 28 ? 'FREQ=MONTHLY;BYMONTHDAY=-1' : `FREQ=MONTHLY;BYMONTHDAY=${dia}`,
+  };
+}
+
 export default function FixasView({ fixed, transactions, onNew, onEdit, onPay, onUndo }) {
   const list = useMemo(() => fixedStatus(fixed, transactions), [fixed, transactions]);
   const ativas = list.filter((f) => f.ativa);
@@ -30,8 +42,7 @@ export default function FixasView({ fixed, transactions, onNew, onEdit, onPay, o
   const sorted = [...list].sort((a, b) => order[a.state] - order[b.state] || a.diff - b.diff);
 
   return (
-    <div className="space-y-4 pt-6">
-      <h1 className="sr-only">Despesas fixas</h1>
+    <div className="space-y-4">
 
       <div className="grid grid-cols-2 gap-4 text-sm">
         <div className="min-w-0 border-l-4 border-ink pl-3">
@@ -55,7 +66,15 @@ export default function FixasView({ fixed, transactions, onNew, onEdit, onPay, o
         O valor por semana mostra quanto cada semana precisa render só pra cobrir as fixas. Ao marcar como paga, o valor entra nos lançamentos e abate o lucro.
       </p>
 
-      <SectionTitle aside={<span className="text-sm text-ink/60">{list.length} cadastradas</span>}>Despesas fixas</SectionTitle>
+      <SectionTitle aside={<button onClick={onNew} className="link font-semibold">Nova despesa fixa</button>}>Despesas fixas</SectionTitle>
+      {ativas.length > 0 && (
+        <button
+          onClick={() => downloadICS('renova-despesas-fixas.ics', ativas.map(fixedEvent))}
+          className="btn btn-line w-full sm:w-auto"
+        >
+          Criar lembretes de vencimento no calendário do celular
+        </button>
+      )}
 
       {list.length === 0 ? (
         <div className="space-y-3 py-4">
@@ -82,6 +101,11 @@ export default function FixasView({ fixed, transactions, onNew, onEdit, onPay, o
                   <button onClick={() => onPay(f)} className="btn btn-primary">Marcar como paga</button>
                 ) : null}
                 <button onClick={() => onEdit(f)} className="link">Editar</button>
+                {f.ativa && (
+                  <button onClick={() => downloadICS(`renova-${f.nome.slice(0, 20)}.ics`, [fixedEvent(f)])} className="link">
+                    Lembrete
+                  </button>
+                )}
               </div>
             </li>
           ))}

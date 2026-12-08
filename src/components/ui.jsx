@@ -5,6 +5,7 @@ const PATHS = {
   home: 'M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   doc: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',
+  obra: 'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M9 11h6',
   cal: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 2v4M16 2v4',
 };
 
@@ -87,9 +88,9 @@ export function SectionTitle({ children, aside }) {
   );
 }
 
-export function LedgerRow({ label, value, sign = '', strong = false }) {
+export function LedgerRow({ label, value, sign = '', strong = false, tone = '' }) {
   return (
-    <div className={`flex items-baseline gap-2 py-2 ${strong ? 'border-t border-ink font-bold' : ''}`}>
+    <div className={`flex items-baseline gap-2 py-2 ${strong ? 'border-t border-ink font-bold' : ''} ${tone === 'neg' ? 'text-neg' : ''}`}>
       <span className="min-w-0">{label}</span>
       <span aria-hidden="true" className="min-w-[1rem] flex-1 -translate-y-1 border-b border-dotted border-ink/30" />
       <span className="whitespace-nowrap">

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { SectionTitle, Mark, Empty } from '../components/ui';
-import { brl, formatDateBR, quoteTotals, QUOTE_STATUS } from '../utils/finance';
+import { brl, formatDateBR, quoteTotals, quoteMargin, QUOTE_STATUS } from '../utils/finance';
 
 const FILTERS = [['todos', 'Todos'], ['rascunho', 'Rascunho'], ['enviado', 'Enviados'], ['aprovado', 'Aprovados'], ['recusado', 'Recusados']];
 
@@ -61,6 +61,7 @@ export default function OrcamentosView({ quotes, onNew, onView, onEdit, onDuplic
           {list.map((x) => {
             const { total } = quoteTotals(x);
             const st = QUOTE_STATUS[x.status] || QUOTE_STATUS.rascunho;
+            const mg = quoteMargin(x);
             return (
               <li key={x.id} className="border-b border-ink/10 py-4">
                 <div className="flex items-start justify-between gap-3">
@@ -71,6 +72,11 @@ export default function OrcamentosView({ quotes, onNew, onView, onEdit, onDuplic
                       Nº {x.id}, criado em {formatDateBR(x.created_at.slice(0, 10))}
                     </p>
                     {x.validade && <p className="text-sm text-ink/60">Válido até {formatDateBR(x.validade)}</p>}
+                    {mg && (
+                      <p className={`text-sm ${mg.lucro < 0 ? 'font-semibold text-neg' : 'text-ink/60'}`}>
+                        Margem prevista {mg.pct.toFixed(0)}% ({brl(mg.lucro)})
+                      </p>
+                    )}
                   </div>
                   <p className="shrink-0 text-right text-lg font-bold">{brl(total)}</p>
                 </div>

@@ -4,9 +4,9 @@ import Brand from './Brand';
 
 function traduzErro(msg = '') {
   const m = msg.toLowerCase();
-  if (m.includes('invalid login')) return 'E-mail ou senha incorretos.';
+  if (m.includes('invalid login')) return 'Usuário ou senha incorretos.';
   if (m.includes('signups not allowed') || m.includes('signup is disabled'))
-    return 'Novos cadastros estão desativados. Peça ao seu sócio para criar o seu acesso.';
+    return 'Novos cadastros estão desativados. Peça ao dono da Renova para criar o seu acesso.';
   if (m.includes('already registered')) return 'Este e-mail já tem conta. Use Entrar.';
   if (m.includes('email not confirmed')) return 'Confirme o e-mail pelo link que enviamos antes de entrar.';
   if (m.includes('password')) return 'A senha precisa ter pelo menos 6 caracteres.';
@@ -20,6 +20,12 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
 
+  // Funcionário pode usar só um nome de usuário (sem @): o painel completa com um e-mail interno
+  const toEmail = (v) => {
+    const t = v.trim().toLowerCase().replace(/\s+/g, '');
+    return t.includes('@') ? t : `${t}@equipe.renova`;
+  };
+
   async function handleSubmit(e) {
     e.preventDefault();
     setLoading(true);
@@ -27,7 +33,7 @@ export default function Auth() {
 
     try {
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({ email, password });
+        const { error } = await supabase.auth.signUp({ email: toEmail(email), password });
         if (error) throw error;
         setMessage({
           type: 'success',
@@ -35,7 +41,7 @@ export default function Auth() {
         });
         setIsSignUp(false);
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { error } = await supabase.auth.signInWithPassword({ email: toEmail(email), password });
         if (error) throw error;
       }
     } catch (err) {
@@ -52,14 +58,15 @@ export default function Auth() {
         <h1 className="display mt-10 text-3xl leading-tight">
           {isSignUp ? 'Criar acesso' : 'Entrar no financeiro'}
         </h1>
-        <p className="mt-2 text-sm text-ink/70">Painel dos sócios da Renova.</p>
+        <p className="mt-2 text-sm text-ink/70">Painel da Renova.</p>
 
         <form onSubmit={handleSubmit} className="mt-8 space-y-4">
           <div>
-            <label htmlFor="email" className="label">E-mail</label>
+            <label htmlFor="email" className="label">E-mail ou usuário</label>
             <input
               id="email"
-              type="email"
+              type="text"
+              autoCapitalize="none"
               required
               autoComplete="email"
               value={email}

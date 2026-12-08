@@ -1,7 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sheet } from './ui';
 import { brl, fmtQtd, formatDateBR, quoteTotals, QUOTE_STATUS } from '../utils/finance';
+
+function DocLogo() {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <p className="display text-2xl leading-none">Renova</p>;
+  return <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Renova" onError={() => setFailed(true)} className="h-14 w-auto" />;
+}
 
 // Documento do orçamento: aparece na tela e é o que sai na impressão/PDF
 export function QuoteDoc({ q }) {
@@ -12,7 +18,9 @@ export function QuoteDoc({ q }) {
     <article className="break-words bg-white p-1 text-[15px] leading-relaxed text-black">
       <header className="flex items-start justify-between gap-4 border-b-2 border-black pb-3">
         <div>
-          <img src="/logo.png" alt="Renova" className="h-14 w-auto" />
+          <DocLogo />
+          <p className="mt-1 text-sm text-black/70">Pinturas e acabamentos</p>
+          <p className="text-sm text-black/70">@renova.sjt</p>
         </div>
         <div className="text-right">
           <p className="display whitespace-nowrap text-lg">Orçamento nº {q.id}</p>
