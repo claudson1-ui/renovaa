@@ -11,6 +11,7 @@ import VendasView from '../views/VendasView';
 import ContasView from '../views/ContasView';
 import MaisView from '../views/MaisView';
 import ObrasHub from '../views/ObrasHub';
+import ContestadorView from '../views/ContestadorView';
 import { downloadICS } from '../utils/ics';
 import {
   addDays,
@@ -106,6 +107,7 @@ export default function Dashboard({ session }) {
   const [txOpen, setTxOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [maisPage, setMaisPage] = useState(null);
   const [fixedOpen, setFixedOpen] = useState(false);
   const [fixedForm, setFixedForm] = useState(EMPTY_FIXED);
   const [quoteOpen, setQuoteOpen] = useState(false);
@@ -148,6 +150,7 @@ export default function Dashboard({ session }) {
       setVendasSide('clientes');
       target = 'orcamentos';
     }
+    setMaisPage(null);
     window.location.hash = target;
     setTab(target);
     window.scrollTo(0, 0);
@@ -1117,6 +1120,7 @@ export default function Dashboard({ session }) {
             availableWeeks={availableWeeks}
             onCopy={copyReport}
             onGo={go}
+            onContest={() => { go('mais'); setMaisPage('contestar'); }}
           />
         )}
         {tab === 'lancamentos' && (
@@ -1187,8 +1191,22 @@ export default function Dashboard({ session }) {
         {tab === 'obras' && (
           <ObrasHub obras={existingObras} session={session} say={say} copy={copy} />
         )}
-        {tab === 'mais' && (
+        {tab === 'mais' && maisPage === 'contestar' && (
+          <ContestadorView
+            transactions={transactions}
+            settings={settings}
+            caixa={caixa}
+            payables={payables}
+            receivables={receivables}
+            fixed={fixed}
+            session={session}
+            say={say}
+            onBack={() => setMaisPage(null)}
+          />
+        )}
+        {tab === 'mais' && maisPage !== 'contestar' && (
           <MaisView
+            onContest={() => setMaisPage('contestar')}
             email={session.user.email}
             periodText={periodText}
             onCopy={copyReport}

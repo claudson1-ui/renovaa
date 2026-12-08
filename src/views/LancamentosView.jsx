@@ -67,6 +67,7 @@ export default function LancamentosView({ transactions, typeMeta, periodText, on
                     <Mark color={meta.color}>{meta.label}</Mark>
                     <span className="break-words">{t.obra}</span>
                     <span>{formatDateBR(t.data)}</span>
+                    {t.contestado && <span className="font-semibold text-neg">Contestado</span>}
                   </div>
                   {t.created_by_email && <p className="mt-0.5 break-all text-xs text-ink/50">{t.created_by_email}</p>}
                 </div>

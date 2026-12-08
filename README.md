@@ -40,3 +40,7 @@ Rode `supabase/migracao-9.sql` UMA vez, depois da migracao-8 e antes de qualquer
 - **Dono:** aba Obras > Equipe. Cadastre o funcionário, gere o convite e mande pelo WhatsApp. Escale quem vai em qual obra e dia (isso libera a obra no celular dele), publique avisos, confira o ponto e transforme em diária. Para cada funcionário, escolha se ele vê o endereço e o prazo.
 - **Funcionário:** cria conta (usuário e senha), digita o código e cai numa tela própria com ponto (entrada e saída, hora do servidor), avisos, próxima obra, e a aba Obra para marcar etapas e mandar fotos. Não vê dinheiro, orçamentos, clientes nem outros funcionários.
 - Contas sem código não veem nada. Por isso os cadastros podem ficar abertos no Supabase; se preferir fechar, crie o usuário em Authentication > Users e ele só digita o código no primeiro acesso.
+
+## Atualização 10: contestador do caixa
+
+Rode `supabase/migracao-10.sql` (depois da 9). Em **Mais > Contestar o caixa** (ou o botão "Conferir com a carteira" no Resumo) você digita quanto tem de verdade. O painel mostra a diferença e aponta pistas: lançamento com valor igual à diferença, entrada e saída trocadas, zero a mais ou a menos, lançamentos repetidos, dois lançamentos que somam a diferença, e contas ou parcelas que talvez já foram pagas ou recebidas sem baixa. Cada lançamento pode ser contestado (etiqueta no extrato). A diferença pode ser acertada pelo saldo inicial, lançada como gasto/entrada ou guardada em aberto. Tudo fica no histórico de conferências.

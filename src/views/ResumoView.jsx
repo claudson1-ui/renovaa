@@ -45,7 +45,7 @@ function ObraMargem({ o }) {
 
 const alertBar = { red: 'border-neg', amber: 'border-sun', green: 'border-pos' };
 
-export default function ResumoView({ caixa, stats, settings, periodText, alerts, recs, obrasList, transactions, availableWeeks, onCopy, onGo }) {
+export default function ResumoView({ caixa, stats, settings, periodText, alerts, recs, obrasList, transactions, availableWeeks, onCopy, onGo, onContest }) {
   const pct = (v) => (stats.receita > 0 ? ((v / stats.receita) * 100).toFixed(0) : '0');
 
   const split = [
@@ -153,7 +153,8 @@ export default function ResumoView({ caixa, stats, settings, periodText, alerts,
                 {caixa.folegoSemanas === null ? 'sem gastos recentes' : `${caixa.folegoSemanas.toFixed(1).replace('.', ',')} semanas de gastos`}
               </p>
             </div>
-            <p className="text-ink/60">Retire só o que passa da reserva mínima. Se o caixa não bater com a conta da empresa, ajuste o saldo inicial em Mais, Configurações.</p>
+            <p className="text-ink/60">Retire só o que passa da reserva mínima. Se o caixa não bater com o dinheiro que você tem, use o contestador.</p>
+            <button onClick={onContest} className="btn btn-line w-full sm:w-auto">Conferir com a carteira</button>
           </div>
         </div>
       </section>
