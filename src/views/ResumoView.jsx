@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Tooltip, Legend } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
 import { SectionTitle, LedgerRow } from '../components/ui';
-import { brl, calcStats, formatWeekLabel, getWeekStart, obraMargin } from '../utils/finance';
+import { brl, calcStats, formatDateBR, formatWeekLabel, getWeekStart, obraMargin } from '../utils/finance';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
@@ -59,9 +59,12 @@ export default function ResumoView({ caixa, stats, settings, periodText, alerts,
   const splitTotal = split.reduce((a, s) => a + s.value, 0);
 
   const socios = [
-    { nome: settings.socio1_nome, retirado: stats.s1 },
-    { nome: settings.socio2_nome, retirado: stats.s2 },
+    { nome: settings.socio1_nome, retirado: stats.s1, cota: stats.cota1, ausente: stats.aus1, volta: settings.socio1_volta },
+    { nome: settings.socio2_nome, retirado: stats.s2, cota: stats.cota2, ausente: stats.aus2, volta: settings.socio2_volta },
   ];
+  const ausentes = socios.filter((s) => s.ausente);
+  const presentes = socios.filter((s) => !s.ausente);
+  const tituloCota = ausentes.length === 0 ? 'Cada sócio recebe' : presentes.length === 1 ? `${presentes[0].nome} recebe` : 'Cota dos sócios';
 
   const chartData = useMemo(() => {
     const lastWeeks = [...availableWeeks].slice(0, 6).reverse();
@@ -119,11 +122,18 @@ export default function ResumoView({ caixa, stats, settings, periodText, alerts,
         </div>
 
         <div className="border-l-4 border-sun pl-4">
-          <p className="text-sm text-ink/70">Cada sócio recebe</p>
+          <p className="text-sm text-ink/70">{tituloCota}</p>
           <p className="display break-words text-3xl sm:text-4xl">{brl(stats.porSocio)}</p>
           <p className="mt-1 text-sm text-ink/80">
             Já separamos {brl(stats.reservaValor)} de reserva ({stats.reservaPct}%).
           </p>
+          {ausentes.length > 0 && (
+            <p className="mt-1 text-sm text-ink/80">
+              {stats.modo === 'repassar'
+                ? `${ausentes.map((s) => s.nome).join(' e ')} está ausente: a parte ${ausentes.length === 1 ? 'dele' : 'deles'} vai para quem ficou.`
+                : `${ausentes.map((s) => s.nome).join(' e ')} está ausente: ${brl(stats.guardado)} ficam guardados na empresa.`}
+            </p>
+          )}
         </div>
       </section>
 
@@ -232,18 +242,24 @@ export default function ResumoView({ caixa, stats, settings, periodText, alerts,
         </SectionTitle>
         <div className="grid gap-5 sm:grid-cols-2">
           {socios.map((s) => {
-            const ratio = stats.porSocio > 0 ? s.retirado / stats.porSocio : s.retirado > 0 ? 2 : 0;
+            const ratio = s.cota > 0 ? s.retirado / s.cota : s.retirado > 0 ? 2 : 0;
             return (
-              <div key={s.nome} className="min-w-0">
+              <div key={s.nome} className={`min-w-0 ${s.ausente ? 'opacity-70' : ''}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                  <span className="font-semibold">{s.nome}</span>
+                  <span className="font-semibold">
+                    {s.nome}
+                    {s.ausente && <span className="ml-2 border border-ink/40 px-1.5 py-0.5 text-xs font-semibold">Ausente</span>}
+                  </span>
                   <span>
-                    {brl(s.retirado)} <span className="text-ink/60">de {brl(stats.porSocio)}</span>
+                    {brl(s.retirado)} <span className="text-ink/60">de {brl(s.cota)}</span>
                   </span>
                 </div>
                 <div className="mt-2 h-2 w-full bg-ink/10">
                   <div className={ratio > 1 ? 'h-full bg-neg' : 'h-full bg-ink'} style={{ width: `${Math.min(100, ratio * 100)}%` }} />
                 </div>
+                {s.ausente && (
+                  <p className="mt-1 text-sm text-ink/70">{s.volta ? `Volta em ${formatDateBR(s.volta)}.` : 'Sem data de volta definida.'}</p>
+                )}
               </div>
             );
           })}

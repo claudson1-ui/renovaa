@@ -44,3 +44,7 @@ Rode `supabase/migracao-9.sql` UMA vez, depois da migracao-8 e antes de qualquer
 ## Atualização 10: contestador do caixa
 
 Rode `supabase/migracao-10.sql` (depois da 9). Em **Mais > Contestar o caixa** (ou o botão "Conferir com a carteira" no Resumo) você digita quanto tem de verdade. O painel mostra a diferença e aponta pistas: lançamento com valor igual à diferença, entrada e saída trocadas, zero a mais ou a menos, lançamentos repetidos, dois lançamentos que somam a diferença, e contas ou parcelas que talvez já foram pagas ou recebidas sem baixa. Cada lançamento pode ser contestado (etiqueta no extrato). A diferença pode ser acertada pelo saldo inicial, lançada como gasto/entrada ou guardada em aberto. Tudo fica no histórico de conferências.
+
+## Atualização 11: sócio ausente
+
+Rode `supabase/migracao-11.sql`. Em Configurações, marque o sócio como ausente (desativado) e informe a data de volta (já vem 6 meses à frente). Enquanto ausente, ele não aparece nas retiradas e a cota dele fica guardada na empresa (ou vai toda para o outro sócio, à escolha). Na data de volta ele reativa sozinho, e as semanas anteriores à ausência não mudam.

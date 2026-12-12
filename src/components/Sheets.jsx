@@ -1,5 +1,6 @@
 import React from 'react';
 import { Sheet } from './ui';
+import { addMonths, getTodayLocal, socioAusente } from '../utils/finance';
 
 export const TYPE_OPTIONS = [
   ['receita', 'Entrada (pagamento de obra)'],
@@ -54,8 +55,12 @@ export function TxSheet({ open, onClose, form, setForm, onSubmit, saving, settin
             {TYPE_OPTIONS.map(([v, l]) => (
               <option key={v} value={v}>{l}</option>
             ))}
-            <option value="retirada_s1">Retirada de {settings.socio1_nome}</option>
-            <option value="retirada_s2">Retirada de {settings.socio2_nome}</option>
+            <option value="retirada_s1" disabled={socioAusente(settings, 1) && form.tipo !== 'retirada_s1'}>
+              Retirada de {settings.socio1_nome}{socioAusente(settings, 1) ? ' (ausente)' : ''}
+            </option>
+            <option value="retirada_s2" disabled={socioAusente(settings, 2) && form.tipo !== 'retirada_s2'}>
+              Retirada de {settings.socio2_nome}{socioAusente(settings, 2) ? ' (ausente)' : ''}
+            </option>
           </select>
         </div>
 
@@ -134,6 +139,63 @@ export function SettingsSheet({ open, onClose, settings, setSettings, onSubmit, 
           <label htmlFor="c-s2" className="label">Nome do sócio 2</label>
           <input id="c-s2" type="text" required value={settings.socio2_nome} onChange={(e) => num('socio2_nome', e.target.value)} className="field" />
         </div>
+        {settings.ausente_modo === undefined ? (
+          <p className="text-sm text-ink/60">Para marcar um sócio como ausente, rode a atualização migracao-11.sql no Supabase.</p>
+        ) : (
+          <fieldset className="space-y-3 border-t border-ink/15 pt-4">
+            <legend className="label">Sócio ausente</legend>
+            {[1, 2].map((n) => {
+              const desde = settings[`socio${n}_ausente_desde`];
+              const volta = settings[`socio${n}_volta`];
+              const hoje = getTodayLocal();
+              return (
+                <div key={n}>
+                  <label className="flex min-h-[44px] items-center gap-3 text-sm font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(desde)}
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          [`socio${n}_ausente_desde`]: e.target.checked ? hoje : null,
+                          [`socio${n}_volta`]: e.target.checked ? addMonths(hoje, 6) : null,
+                        })
+                      }
+                      className="h-5 w-5 accent-[#0F1E3D]"
+                    />
+                    {settings[`socio${n}_nome`] || `Sócio ${n}`} está ausente (desativado)
+                  </label>
+                  {desde && (
+                    <div className="mt-1 grid grid-cols-2 gap-3">
+                      <div>
+                        <label htmlFor={`aus-d${n}`} className="label">Ausente desde</label>
+                        <input id={`aus-d${n}`} type="date" required value={desde} onChange={(e) => num(`socio${n}_ausente_desde`, e.target.value || hoje)} className="field" />
+                      </div>
+                      <div>
+                        <label htmlFor={`aus-v${n}`} className="label">Volta em</label>
+                        <input id={`aus-v${n}`} type="date" value={volta || ''} onChange={(e) => num(`socio${n}_volta`, e.target.value || null)} className="field" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {(settings.socio1_ausente_desde || settings.socio2_ausente_desde) && (
+              <>
+                <div>
+                  <label htmlFor="c-modo" className="label">Enquanto estiver ausente, a parte dele</label>
+                  <select id="c-modo" value={settings.ausente_modo || 'guardar'} onChange={(e) => num('ausente_modo', e.target.value)} className="field">
+                    <option value="guardar">Fica guardada na empresa até ele voltar</option>
+                    <option value="repassar">Vai toda para o sócio que ficou</option>
+                  </select>
+                </div>
+                <p className="text-xs text-ink/60">
+                  O sócio ausente não entra nas retiradas. Na data de volta ele reativa sozinho. Semanas anteriores à ausência não mudam.
+                </p>
+              </>
+            )}
+          </fieldset>
+        )}
         <div>
           <label htmlFor="c-res" className="label">Reserva da empresa (%)</label>
           <input id="c-res" type="number" inputMode="decimal" min="0" max="50" required value={settings.reserva_pct} onChange={(e) => num('reserva_pct', e.target.value)} className="field" />

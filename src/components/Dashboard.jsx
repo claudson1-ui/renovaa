@@ -218,7 +218,13 @@ export default function Dashboard({ session }) {
     return transactions.filter((t) => getWeekStart(t.data) === period);
   }, [transactions, period, monthKey]);
 
-  const stats = useMemo(() => calcStats(filteredTx, settings), [filteredTx, settings]);
+  const statsRef = useMemo(() => {
+    if (period === 'TODAS') return null;
+    if (period === 'MES') return { start: `${monthKey}-01`, end: `${monthKey}-31` };
+    return { start: period, end: addDays(period, 6) };
+  }, [period, monthKey]);
+
+  const stats = useMemo(() => calcStats(filteredTx, settings, statsRef), [filteredTx, settings, statsRef]);
 
   const obrasList = useMemo(() => {
     const map = {};
@@ -404,6 +410,13 @@ export default function Dashboard({ session }) {
   // ---------- Configurações ----------
   async function saveSettings(e) {
     e.preventDefault();
+    for (const n of [1, 2]) {
+      const desde = settings[`socio${n}_ausente_desde`];
+      const volta = settings[`socio${n}_volta`];
+      if (desde && volta && volta <= desde) {
+        return say('error', 'A data de volta precisa ser depois da data em que o sócio ficou ausente.');
+      }
+    }
     setSaving(true);
     const { error } = await supabase
       .from('app_settings')
@@ -416,15 +429,23 @@ export default function Dashboard({ session }) {
         ...(settings.saldo_inicial !== undefined
           ? { saldo_inicial: Number(settings.saldo_inicial) || 0, reserva_meses: Number(settings.reserva_meses) || 0 }
           : {}),
+        ...(settings.ausente_modo !== undefined
+          ? {
+              socio1_ausente_desde: settings.socio1_ausente_desde || null,
+              socio1_volta: settings.socio1_volta || null,
+              socio2_ausente_desde: settings.socio2_ausente_desde || null,
+              socio2_volta: settings.socio2_volta || null,
+              ausente_modo: settings.ausente_modo || 'guardar',
+            }
+          : {}),
         updated_at: new Date().toISOString(),
       })
       .eq('id', 1);
     setSaving(false);
-    if (error) say('error', 'Não foi possível salvar as configurações: ' + error.message);
-    else {
-      setSettingsOpen(false);
-      say('ok', 'Configurações salvas.');
-    }
+    if (error) return say('error', 'Não foi possível salvar as configurações: ' + error.message);
+    setSettingsOpen(false);
+    say('ok', 'Configurações salvas.');
+    return undefined;
   }
 
   // ---------- Despesas fixas ----------
@@ -1023,7 +1044,9 @@ export default function Dashboard({ session }) {
       `------------------\n` +
       `💰 *Lucro Real:* ${brl(stats.lucro)} (${stats.margem.toFixed(1)}%)\n` +
       `🏦 *Reserva Empresa (${stats.reservaPct}%):* ${brl(stats.reservaValor)}\n` +
-      `🤝 *Cota p/ Cada Sócio:* ${brl(stats.porSocio)}\n\n` +
+      (stats.aus1 || stats.aus2
+        ? `🤝 *Cotas:* ${settings.socio1_nome}${stats.aus1 ? ' (ausente)' : ''}: ${brl(stats.cota1)} | ${settings.socio2_nome}${stats.aus2 ? ' (ausente)' : ''}: ${brl(stats.cota2)}\n\n`
+        : `🤝 *Cota p/ Cada Sócio:* ${brl(stats.porSocio)}\n\n`) +
       `Já sacado -> ${settings.socio1_nome}: ${brl(stats.s1)} | ${settings.socio2_nome}: ${brl(stats.s2)}`;
     return text;
   }

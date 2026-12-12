@@ -44,7 +44,30 @@ export function formatDateBR(dateStr) {
   return `${d}/${m}/${y}`;
 }
 
-export function calcStats(list, settings) {
+// Soma meses sem estourar o fim do mês (31/08 + 6 meses = 28/02)
+export function addMonths(dateStr, n) {
+  const d = parseLocalDate(dateStr);
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + n);
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, last));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// O sócio está ausente se o período (ref.start..ref.end, ou hoje) encosta no intervalo de ausência.
+// Passada a data de volta, ele volta sozinho.
+export function socioAusente(settings, n, ref) {
+  const desde = settings?.[`socio${n}_ausente_desde`];
+  if (!desde) return false;
+  const volta = settings?.[`socio${n}_volta`];
+  const today = getTodayLocal();
+  const start = ref?.start || today;
+  const end = ref?.end || today;
+  return desde <= end && (!volta || volta > start);
+}
+
+export function calcStats(list, settings, ref) {
   const reservaPct = Math.max(0, Math.min(50, Number(settings?.reserva_pct ?? 15)));
   let receita = 0;
   let contratado = 0;
@@ -70,9 +93,29 @@ export function calcStats(list, settings) {
   const margem = receita > 0 ? (lucro / receita) * 100 : 0;
   const reservaValor = lucro > 0 ? lucro * (reservaPct / 100) : 0;
   const lucroDisponivel = Math.max(0, lucro - reservaValor);
-  const porSocio = lucroDisponivel / 2;
+  const aus1 = socioAusente(settings, 1, ref);
+  const aus2 = socioAusente(settings, 2, ref);
+  const modo = settings?.ausente_modo === 'repassar' ? 'repassar' : 'guardar';
+  const ativos = (aus1 ? 0 : 1) + (aus2 ? 0 : 1);
+  let cota1 = lucroDisponivel / 2;
+  let cota2 = lucroDisponivel / 2;
+  if (ativos === 1) {
+    // um ausente: a parte dele fica guardada na empresa ou vai toda para quem ficou
+    if (modo === 'repassar') {
+      cota1 = aus1 ? 0 : lucroDisponivel;
+      cota2 = aus2 ? 0 : lucroDisponivel;
+    }
+  } else if (ativos === 0 && modo === 'repassar') {
+    cota1 = 0;
+    cota2 = 0;
+  }
+  const porSocio = ativos === 2 ? lucroDisponivel / 2 : ativos === 1 ? (aus1 ? cota2 : cota1) : 0;
   const totalRetirado = s1 + s2;
-  const saldoRestanteSocios = lucroDisponivel - totalRetirado;
+  const livre1 = cota1 - s1;
+  const livre2 = cota2 - s2;
+  // ausente nunca "libera" dinheiro; só pesa se já tiver sacado além da parte dele
+  const saldoRestanteSocios = (aus1 ? Math.min(0, livre1) : livre1) + (aus2 ? Math.min(0, livre2) : livre2);
+  const guardado = (aus1 ? Math.max(0, livre1) : 0) + (aus2 ? Math.max(0, livre2) : 0);
 
   return {
     receita,
@@ -91,6 +134,12 @@ export function calcStats(list, settings) {
     totalRetirado,
     saldoRestanteSocios,
     reservaPct,
+    aus1,
+    aus2,
+    cota1,
+    cota2,
+    guardado,
+    modo,
   };
 }
 
@@ -133,15 +182,15 @@ export function buildAlertsAndRecs(stats, settings, obrasList) {
     );
   }
 
-  if (stats.totalRetirado > stats.lucroDisponivel && (stats.receita > 0 || stats.totalRetirado > 0)) {
+  if (stats.saldoRestanteSocios < -0.004 && (stats.receita > 0 || stats.totalRetirado > 0)) {
     alerts.push({
       level: 'red',
-      text: `Retiradas dos sócios (${brl(stats.totalRetirado)}) passaram do lucro disponível (${brl(stats.lucroDisponivel)}). Risco de comer caixa de obra futura!`,
+      text: `Retiradas dos sócios (${brl(stats.totalRetirado)}) passaram do lucro disponível (${brl(stats.lucroDisponivel - stats.guardado)}). Risco de comer caixa de obra futura!`,
     });
     recs.push('Segurar novos saques até entrar a próxima parcela de obra para recompor a reserva da Renova.');
   }
 
-  if (Math.abs(stats.s1 - stats.s2) > 100) {
+  if (!stats.aus1 && !stats.aus2 && Math.abs(stats.s1 - stats.s2) > 100) {
     alerts.push({
       level: 'amber',
       text: `Diferença nas retiradas: ${s1Name} sacou ${brl(stats.s1)} e ${s2Name} sacou ${brl(stats.s2)}.`,
